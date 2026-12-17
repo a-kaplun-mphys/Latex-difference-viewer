@@ -4,3 +4,6 @@ __pycache__/
 build/
 dist/
 *.spec
+*.egg-info/
+# latexdiff output of the example documents
+examples/*_diff.*

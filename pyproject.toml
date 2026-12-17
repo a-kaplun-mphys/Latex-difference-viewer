@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tex-diff-viewer"
+dynamic = ["version"]
+description = "Compare two LaTeX documents side by side with line- and word-level highlighting."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Aleksandr Kaplun" }]
+requires-python = ">=3.10"
+keywords = ["latex", "diff", "compare", "latexdiff", "tkinter"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: X11 Applications",
+    "Environment :: Win32 (MS Windows)",
+    "Environment :: MacOS X",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Education",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Topic :: Text Processing :: Markup :: LaTeX",
+]
+
+[project.urls]
+Homepage = "https://github.com/a-kaplun-mphys/Latex-difference-viewer"
+Documentation = "https://github.com/a-kaplun-mphys/Latex-difference-viewer/blob/main/docs/USER_GUIDE.md"
+Issues = "https://github.com/a-kaplun-mphys/Latex-difference-viewer/issues"
+Changelog = "https://github.com/a-kaplun-mphys/Latex-difference-viewer/blob/main/CHANGELOG.md"
+
+[project.gui-scripts]
+tex-diff-viewer = "texdiff.app:main"
+
+[tool.setuptools]
+packages = ["texdiff"]
+
+[tool.setuptools.dynamic]
+version = { attr = "texdiff.__version__" }

@@ -1,4 +1,7 @@
-"""Tkinter GUI: two LaTeX files side by side with highlighted differences."""
+"""Tkinter GUI: two LaTeX files side by side with highlighted differences.
+
+Part of TeX Diff Viewer. Copyright (c) 2026 Aleksandr Kaplun, MIT License.
+"""
 
 import json
 import os
@@ -10,11 +13,26 @@ from tkinter import filedialog, messagebox, ttk
 import tkinter.font
 import webbrowser
 
-from . import __version__
+from . import (
+    __app_name__, __author__, __author_url__, __description__, __license__, __url__,
+    __version__,
+)
 from .diff_engine import compare, read_text, to_html
 from .latexdiff_runner import MATH_MARKUP, find_tool, run_latexdiff
 
-APP_NAME = "TeX Diff Viewer"
+APP_NAME = __app_name__
+USER_GUIDE_URL = f"{__url__}/blob/main/docs/USER_GUIDE.md"
+ISSUES_URL = f"{__url__}/issues"
+SHORTCUTS = (
+    ("F7", "Next change"),
+    ("Shift+F7", "Previous change"),
+    ("F5", "Reload both files (after editing them elsewhere)"),
+    ("Ctrl+O", "Open the left (old) file"),
+    ("Ctrl+Shift+O", "Open the right (new) file"),
+    ("Ctrl+C", "Copy selected text"),
+    ("Mouse wheel", "Scroll both columns together"),
+    ("Shift+mouse wheel", "Scroll both columns sideways"),
+)
 COLORS = {
     "replace": "#fff4c2",   # modified line
     "delete": "#ffe0e0",    # line only in the left (old) file
@@ -50,6 +68,18 @@ def save_settings(data):
         pass
 
 
+def resource_path(name):
+    """Path of a file shipped with the program (LICENSE, CREDITS.md, docs/...).
+
+    Works both from the source tree and inside the PyInstaller executable,
+    which unpacks bundled data files to ``sys._MEIPASS``.
+    """
+    base = getattr(sys, "_MEIPASS", None)
+    if base is None:
+        base = Path(__file__).resolve().parent.parent
+    return Path(base) / name
+
+
 def open_path(path):
     """Open a file or folder with the system's default application."""
     path = Path(path)
@@ -62,7 +92,7 @@ def open_path(path):
 class TexDiffApp:
     def __init__(self, root, left=None, right=None):
         self.root = root
-        self.root.title(APP_NAME)
+        self.root.title(f"{APP_NAME} {__version__}")
         self.root.geometry("1400x850")
         self.settings = load_settings()
         self.paths = {"left": None, "right": None}
@@ -92,6 +122,7 @@ class TexDiffApp:
             self.code_font = ("Consolas", 10)
         else:
             self.code_font = ("DejaVu Sans Mono", 10)
+        self._build_menu()
 
         toolbar = ttk.Frame(self.root, padding=(6, 6, 6, 2))
         toolbar.pack(fill=tk.X)
@@ -199,6 +230,122 @@ class TexDiffApp:
         ttk.Label(self.root, textvariable=self.status, anchor=tk.W, relief=tk.SUNKEN,
                   padding=(6, 2)).pack(fill=tk.X, side=tk.BOTTOM)
 
+    def _build_menu(self):
+        menubar = tk.Menu(self.root)
+        file_menu = tk.Menu(menubar, tearoff=False)
+        file_menu.add_command(label="Open left (old)...", accelerator="Ctrl+O",
+                              command=lambda: self.choose_file("left"))
+        file_menu.add_command(label="Open right (new)...", accelerator="Ctrl+Shift+O",
+                              command=lambda: self.choose_file("right"))
+        file_menu.add_command(label="Swap left and right", command=self.swap)
+        file_menu.add_command(label="Reload", accelerator="F5", command=self.refresh)
+        file_menu.add_separator()
+        file_menu.add_command(label="Export HTML...", command=self.export_html)
+        file_menu.add_command(label="latexdiff PDF...", command=self.open_latexdiff_dialog)
+        file_menu.add_separator()
+        file_menu.add_command(label="Exit", command=self.close)
+        menubar.add_cascade(label="File", menu=file_menu)
+
+        view_menu = tk.Menu(menubar, tearoff=False)
+        view_menu.add_checkbutton(label="Ignore whitespace", variable=self.ignore_whitespace,
+                                  command=self.refresh)
+        view_menu.add_checkbutton(label="Ignore % comments", variable=self.ignore_comments,
+                                  command=self.refresh)
+        view_menu.add_checkbutton(label="Only changes", variable=self.only_changes,
+                                  command=self.refresh)
+        view_menu.add_separator()
+        view_menu.add_command(label="Next change", accelerator="F7",
+                              command=lambda: self.goto_change(+1))
+        view_menu.add_command(label="Previous change", accelerator="Shift+F7",
+                              command=lambda: self.goto_change(-1))
+        menubar.add_cascade(label="View", menu=view_menu)
+
+        help_menu = tk.Menu(menubar, tearoff=False)
+        help_menu.add_command(label="User guide", command=self.open_user_guide)
+        help_menu.add_command(label="Keyboard shortcuts", command=self.show_shortcuts)
+        help_menu.add_command(label="Report an issue...",
+                              command=lambda: webbrowser.open(ISSUES_URL))
+        help_menu.add_separator()
+        help_menu.add_command(label="Licenses and credits", command=self.show_credits)
+        help_menu.add_command(label=f"About {APP_NAME}", command=self.show_about)
+        menubar.add_cascade(label="Help", menu=help_menu)
+        self.root.configure(menu=menubar)
+
+    # ------------------------------------------------------------------ help
+    def open_user_guide(self):
+        """Open the bundled user guide, or the online one if it is not bundled."""
+        local = resource_path("docs/USER_GUIDE.md")
+        if local.is_file():
+            self._show_text_window("User guide", local.read_text(encoding="utf-8"),
+                                   link=USER_GUIDE_URL)
+        else:
+            webbrowser.open(USER_GUIDE_URL)
+
+    def show_shortcuts(self):
+        text = "\n".join(f"{keys:<20}{action}" for keys, action in SHORTCUTS)
+        self._show_text_window("Keyboard shortcuts", text, height=10, width=70)
+
+    def show_credits(self):
+        parts = []
+        for name in ("CREDITS.md", "LICENSE"):
+            path = resource_path(name)
+            if path.is_file():
+                parts.append(path.read_text(encoding="utf-8"))
+        if not parts:
+            parts.append(f"See {__url__} for the license and credits.")
+        self._show_text_window("Licenses and credits",
+                               ("\n\n" + "=" * 78 + "\n\n").join(parts), link=__url__)
+
+    def show_about(self):
+        window = tk.Toplevel(self.root)
+        window.title(f"About {APP_NAME}")
+        window.transient(self.root)
+        window.resizable(False, False)
+        frame = ttk.Frame(window, padding=16)
+        frame.pack(fill=tk.BOTH, expand=True)
+        ttk.Label(frame, text=APP_NAME, font=("TkDefaultFont", 16, "bold")).pack(anchor=tk.W)
+        ttk.Label(frame, text=f"Version {__version__}").pack(anchor=tk.W, pady=(0, 8))
+        ttk.Label(frame, text=__description__, wraplength=420,
+                  justify=tk.LEFT).pack(anchor=tk.W, pady=(0, 8))
+        ttk.Label(frame, text=f"\u00a9 2026 {__author__}. Released under the {__license__} License.",
+                  wraplength=420, justify=tk.LEFT).pack(anchor=tk.W)
+        for text, url in ((__author_url__, __author_url__), (__url__, __url__)):
+            link = tk.Label(frame, text=text, fg="#0563c1", cursor="hand2",
+                            font=("TkDefaultFont", 10, "underline"))
+            link.pack(anchor=tk.W)
+            link.bind("<Button-1>", lambda _event, target=url: webbrowser.open(target))
+        ttk.Label(frame, wraplength=420, justify=tk.LEFT, text=(
+            "Built with Python, Tkinter and difflib. The optional PDF output uses "
+            "latexdiff by Frederik Tilmann (GPL-3.0), which is run as a separate "
+            "program and is not included."
+        )).pack(anchor=tk.W, pady=(8, 8))
+        buttons = ttk.Frame(frame)
+        buttons.pack(fill=tk.X)
+        ttk.Button(buttons, text="Close", command=window.destroy).pack(side=tk.RIGHT)
+        ttk.Button(buttons, text="Licenses and credits",
+                   command=self.show_credits).pack(side=tk.RIGHT, padx=4)
+
+    def _show_text_window(self, title, text, height=30, width=96, link=None):
+        window = tk.Toplevel(self.root)
+        window.title(title)
+        window.transient(self.root)
+        frame = ttk.Frame(window, padding=8)
+        frame.pack(fill=tk.BOTH, expand=True)
+        body = tk.Text(frame, wrap=tk.WORD, height=height, width=width, font=self.code_font,
+                       padx=8, pady=6)
+        scroll = ttk.Scrollbar(frame, orient=tk.VERTICAL, command=body.yview)
+        body.configure(yscrollcommand=scroll.set)
+        body.insert("1.0", text)
+        body.configure(state=tk.DISABLED)
+        buttons = ttk.Frame(frame)
+        buttons.pack(side=tk.BOTTOM, fill=tk.X, pady=(6, 0))
+        ttk.Button(buttons, text="Close", command=window.destroy).pack(side=tk.RIGHT)
+        if link:
+            ttk.Button(buttons, text="Open online",
+                       command=lambda: webbrowser.open(link)).pack(side=tk.RIGHT, padx=4)
+        body.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        scroll.pack(side=tk.LEFT, fill=tk.Y)
+
     @staticmethod
     def _configure_tags(text, numbers):
         for tag in ("replace", "delete", "insert", "filler"):
@@ -291,9 +438,9 @@ class TexDiffApp:
     def refresh(self):
         for side in ("left", "right"):
             path = self.paths[side]
+            label = "Left (old)" if side == "left" else "Right (new)"
             self.header[side].configure(
-                text=f"{'Left (old)' if side == 'left' else 'Right (new)'}: "
-                     f"{path if path else '(no file)'}"
+                text=f"{label}: {path.name}   ({path.parent})" if path else f"{label}: (no file)"
             )
         if not (self.paths["left"] and self.paths["right"]):
             self._show_rows([])
@@ -431,13 +578,16 @@ class TexDiffApp:
         column = min(columns) if columns else 0
         for side in ("left", "right"):
             text = self.texts[side]
-            if column < 40:
+            visible_chars = max(20, text.winfo_width() // max(1, self._char_width()))
+            if column < visible_chars - 10:
+                # The change is visible without scrolling sideways.
                 text.xview_moveto(0)
                 continue
             first, last = text.xview()
-            visible_chars = max(20, text.winfo_width() // max(1, self._char_width()))
             total_chars = visible_chars / max(1e-6, last - first)
-            text.xview_moveto(max(0.0, (column - visible_chars // 4) / total_chars))
+            # Keep as much of the line start as possible: the change ends up
+            # about 60% of the way across the column.
+            text.xview_moveto(max(0.0, (column - int(visible_chars * 0.6)) / total_chars))
 
     def _char_width(self):
         try:

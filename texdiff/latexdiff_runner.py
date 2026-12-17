@@ -1,4 +1,9 @@
-"""Run latexdiff (and pdflatex/bibtex) to produce a marked-up PDF."""
+"""Run latexdiff (and pdflatex/bibtex) to produce a marked-up PDF.
+
+Part of TeX Diff Viewer. Copyright (c) 2026 Aleksandr Kaplun, MIT License.
+latexdiff itself (F. J. Tilmann, GPL-3.0) is not included; it is run as a
+separate program when it is installed.
+"""
 
 from pathlib import Path
 import shutil
@@ -6,6 +11,17 @@ import subprocess
 import sys
 
 MATH_MARKUP = ("whole", "coarse", "fine", "off")
+
+PERL_MISSING = (
+    "latexdiff is installed, but Perl is not. latexdiff is a Perl script, and "
+    "MiKTeX does not include Perl.\n\n"
+    "To fix this:\n"
+    "1. Install Strawberry Perl from https://strawberryperl.com/ "
+    "(the 64-bit .msi installer, default options).\n"
+    "2. Close and reopen TeX Diff Viewer, so that it sees the new PATH.\n"
+    "3. If MiKTeX still cannot find Perl, open the MiKTeX Console and choose "
+    "Tasks > Refresh file name database, or sign out of Windows and back in."
+)
 
 
 def find_tool(name):
@@ -51,9 +67,10 @@ def run_latexdiff(old_path, new_path, math_markup="whole", compile_pdf=True, log
         command, cwd=folder, capture_output=True, creationflags=creationflags,
     )
     if process.returncode != 0 or not process.stdout:
-        raise RuntimeError(
-            "latexdiff failed:\n" + process.stderr.decode("utf-8", errors="replace")[-4000:]
-        )
+        error = process.stderr.decode("utf-8", errors="replace")[-4000:]
+        if "script engine 'perl'" in error or "perl: not found" in error.lower():
+            raise RuntimeError(PERL_MISSING + "\n\nOriginal message:\n" + error)
+        raise RuntimeError("latexdiff failed:\n" + error)
     diff_tex.write_bytes(process.stdout)
     log(f"Wrote {diff_tex}\n")
     if not compile_pdf:

@@ -1,0 +1,51 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath}
+
+\title{A Damped Harmonic Oscillator}
+\author{A. N. Author}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We study the free motion of a damped harmonic oscilator and classify its
+solutions by the damping ratio.
+\end{abstract}
+
+\section{Introduction}
+The harmonic oscillator is one of the most important models in physics.
+It describes small oscillations near a stable equilibrium.
+
+% TODO: add references to textbooks
+Many systems, from pendulums to electrical circuits, reduce to this model.
+
+\section{Equation of motion}
+For a mass $m$ attached to a spring with stiffness $k$ and a damper with
+coefficient $c$, Newton's second law gives
+\begin{equation}
+  m\ddot{x} + c\dot{x} + kx = 0 .
+  \label{eq:motion}
+\end{equation}
+Dividing by $m$ and introducing $\omega_0 = \sqrt{k/m}$ we obtain
+\begin{equation}
+  \ddot{x} + 2\zeta\omega_0\dot{x} + \omega_0^2 x = 0,
+  \qquad \zeta = \frac{c}{2m\omega_0}.
+\end{equation}
+
+\section{Solutions}
+With the ansatz $x = e^{\lambda t}$ the characteristic equation reads
+\begin{equation}
+  \lambda^2 + 2\zeta\omega_0\lambda + \omega_0^2 = 0 .
+\end{equation}
+Its roots are $\lambda_{\pm} = -\zeta\omega_0 \pm \omega_0\sqrt{\zeta^2-1}$.
+
+The motion is oscillatory for $\zeta<1$ (underdamped) and
+decays without oscillation for $\zeta > 1$ (overdamped).
+
+This paragraph repeats what was already said and will be removed.
+
+\section{Conclusion}
+The damping ratio $\zeta$ alone decides the qualitative behaviour.
+
+\end{document}

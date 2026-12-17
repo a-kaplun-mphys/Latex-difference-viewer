@@ -1,0 +1,30 @@
+# Windows file properties of "TeX Diff Viewer.exe" (used by PyInstaller --version-file).
+# Keep filevers/prodvers and the version strings in step with texdiff/__init__.py.
+VSVersionInfo(
+  ffi=FixedFileInfo(
+    filevers=(1, 0, 0, 0),
+    prodvers=(1, 0, 0, 0),
+    mask=0x3f,
+    flags=0x0,
+    OS=0x40004,
+    fileType=0x1,
+    subtype=0x0,
+    date=(0, 0)
+  ),
+  kids=[
+    StringFileInfo([
+      StringTable('040904B0', [
+        StringStruct('CompanyName', 'Aleksandr Kaplun'),
+        StringStruct('FileDescription', 'TeX Diff Viewer - side-by-side comparison of LaTeX documents'),
+        StringStruct('FileVersion', '1.0.0'),
+        StringStruct('InternalName', 'TeX Diff Viewer'),
+        StringStruct('LegalCopyright', 'Copyright (c) 2026 Aleksandr Kaplun. MIT License.'),
+        StringStruct('OriginalFilename', 'TeX Diff Viewer.exe'),
+        StringStruct('ProductName', 'TeX Diff Viewer'),
+        StringStruct('ProductVersion', '1.0.0'),
+        StringStruct('Comments', 'https://github.com/a-kaplun-mphys/Latex-difference-viewer')
+      ])
+    ]),
+    VarFileInfo([VarStruct('Translation', [1033, 1200])])
+  ]
+)

@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "TeX Diff Viewer: side-by-side comparison of LaTeX documents"
+abstract: >-
+  A desktop application that compares two LaTeX documents side by side, with
+  line- and word-level highlighting of every difference, a list of changes by
+  section, HTML export and optional latexdiff PDF output.
+type: software
+authors:
+  - family-names: Kaplun
+    given-names: Aleksandr
+    website: "https://a-kaplun-mphys.github.io/"
+version: 1.0.0
+date-released: 2026-12-17
+license: MIT
+repository-code: "https://github.com/a-kaplun-mphys/Latex-difference-viewer"
+keywords:
+  - LaTeX
+  - diff
+  - document comparison
+  - latexdiff
+  - academic writing

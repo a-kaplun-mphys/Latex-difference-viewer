@@ -1,13 +1,15 @@
 @echo off
 rem ---------------------------------------------------------------------------
 rem  Build "TeX Diff Viewer.exe" (Windows).
+rem  Part of TeX Diff Viewer - Copyright (c) 2026 Aleksandr Kaplun, MIT License.
 rem
 rem  Double-click this file, or run it in a terminal in the project folder:
 rem      build_exe.cmd              (pauses at the end so the window stays open)
 rem      build_exe.cmd --no-pause   (for use from other scripts)
 rem
 rem  Steps: create .venv if missing, install PyInstaller, run the unit tests,
-rem  build a single-file windowed executable.
+rem  build a single-file windowed executable that includes the licence,
+rem  credits and user guide, with version information in its file properties.
 rem  Result: dist\TeX Diff Viewer.exe
 rem ---------------------------------------------------------------------------
 setlocal EnableExtensions
@@ -35,10 +37,14 @@ if errorlevel 1 goto :fail
 echo [4/4] Building the executable with PyInstaller ...
 "%PY%" -m PyInstaller --noconfirm --clean --onefile --windowed ^
     --name "TeX Diff Viewer" ^
+    --version-file "%~dp0packaging\version_info.txt" ^
+    --add-data "%~dp0LICENSE;." ^
+    --add-data "%~dp0CREDITS.md;." ^
+    --add-data "%~dp0docs\USER_GUIDE.md;docs" ^
     --distpath "%~dp0dist" ^
     --workpath "%TEMP%\TeXDiffViewer-build" ^
     --specpath "%TEMP%\TeXDiffViewer-build" ^
-    main.py
+    "%~dp0main.py"
 if errorlevel 1 goto :fail
 
 echo.

@@ -10,6 +10,8 @@ The comparison works in two stages:
 2. Inside a modified pair of lines, LaTeX-aware tokens (commands such as
    ``\\section``, words, numbers, single symbols, whitespace) are compared to
    find the exact changed character ranges.
+
+Part of TeX Diff Viewer. Copyright (c) 2026 Aleksandr Kaplun, MIT License.
 """
 
 from dataclasses import dataclass, field
